@@ -4,6 +4,7 @@
     <application
         android:allowBackup="false"
         android:label="ECC CodexDigital"
+        android:icon="@drawable/ic_ecc_logo"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
