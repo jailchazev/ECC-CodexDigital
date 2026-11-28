@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: ecc-codexdigital-api
+    runtime: docker
+    dockerfilePath: ./backend/ecc-api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: ECC_ALLOWED_ORIGINS
+        sync: false
+      - key: ECC_APP_API_KEY
+        sync: false
+      - key: ECC_MODEL_API_KEY
+        sync: false
+      - key: ECC_MODEL_BASE_URL
+        value: https://api.openai.com/v1
+      - key: ECC_MODEL_NAME
+        value: gpt-4.1-mini
