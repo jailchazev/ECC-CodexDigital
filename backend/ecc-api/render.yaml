@@ -8,6 +8,8 @@ services:
     envVars:
       - key: ECC_ALLOWED_ORIGINS
         sync: false
+      - key: ECC_APP_API_KEY
+        sync: false
       - key: ECC_MODEL_API_KEY
         sync: false
       - key: ECC_MODEL_BASE_URL
