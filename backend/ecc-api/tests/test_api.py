@@ -21,7 +21,7 @@ def test_plan_returns_explicit_rules_fallback(monkeypatch):
 
 def test_review_never_applies_and_detects_secret(monkeypatch):
     monkeypatch.setenv("ECC_APP_API_KEY", "test-key")
-    response = client.post("/api/v1/reviews/security", json={"diff": "+ api_key = \"ABCD1234567890\""})
+    response = client.post("/api/v1/reviews/security", json={"diff": "+ api_key = \"ABCD1234567890\""}, headers={"X-ECC-API-Key": "test-key"})
     assert response.status_code == 200
     body = response.json()
     assert body["applied"] is False
