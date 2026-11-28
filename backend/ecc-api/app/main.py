@@ -12,7 +12,7 @@ from fastapi import FastAPI, Header, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="ECC CodexDigital API", version="0.2.0")
+app = FastAPI(title="ECC CodexDigital API", version="0.3.0")
 # Configure exact Android/web origins for production; "*" is intentionally not used.
 allowed_origins = [x.strip() for x in os.getenv("ECC_ALLOWED_ORIGINS", "").split(",") if x.strip()]
 app.add_middleware(
@@ -20,7 +20,7 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-ECC-API-Key"],
 )
 
 TASKS: dict[str, dict] = {}  # MVP only; replace with PostgreSQL persistence before multi-user production.
