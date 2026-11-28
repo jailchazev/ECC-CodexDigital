@@ -43,6 +43,7 @@ private const val PREFS = "ecc_secure_preferences"
 private const val TOKEN_KEY = "github_access_token"
 private const val GH_CLIENT_KEY = "github_oauth_client_id"
 private const val BACKEND_KEY = "backend_url"
+private const val API_KEY_KEY = "backend_api_key"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -66,7 +67,7 @@ private fun securePrefs(context: Context) = EncryptedSharedPreferences.create(
     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
 )
 
-private fun http(method: String, url: String, body: String? = null, bearer: String? = null): String {
+private fun http(method: String, url: String, body: String? = null, bearer: String? = null, apiKey: String? = null): String {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         requestMethod = method
         connectTimeout = 15000
@@ -121,6 +122,7 @@ fun ECCCodexDigitalApp(context: Context) {
         var screen by remember { mutableStateOf("Inicio") }
         var githubClient by remember { mutableStateOf(prefs.getString(GH_CLIENT_KEY, "") ?: "") }
         var backendUrl by remember { mutableStateOf(prefs.getString(BACKEND_KEY, "") ?: "") }
+        var backendApiKey by remember { mutableStateOf(prefs.getString(API_KEY_KEY, "") ?: "") }
         var token by remember { mutableStateOf(prefs.getString(TOKEN_KEY, "") ?: "") }
         var deviceCode by remember { mutableStateOf("") }
         var userCode by remember { mutableStateOf("") }
@@ -246,7 +248,7 @@ fun ECCCodexDigitalApp(context: Context) {
                         OutlinedTextField(taskPrompt, { taskPrompt = it }, label = { Text("¿Qué quieres planificar o analizar?") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         Button(onClick = {
                             if (backendUrl.isBlank() || taskPrompt.isBlank()) { output = "Configura URL del backend y escribe una tarea."; return@Button }
-                            launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/tasks/plan", JSONObject().put("prompt", taskPrompt).toString()) }
+                            launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/tasks/plan", JSONObject().put("prompt", taskPrompt).toString(), apiKey = backendApiKey) }
                         }, enabled = !busy) { Text("Crear plan") }
                     }
                     "Revisión" -> {
@@ -255,7 +257,7 @@ fun ECCCodexDigitalApp(context: Context) {
                         OutlinedTextField(patchText, { patchText = it }, label = { Text("Diff / cambios propuestos") }, modifier = Modifier.fillMaxWidth(), minLines = 5)
                         Button(onClick = {
                             if (backendUrl.isBlank() || patchText.isBlank()) { output = "Configura backend y pega los cambios a revisar."; return@Button }
-                            launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/reviews/security", JSONObject().put("diff", patchText).toString()) }
+                            launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/reviews/security", JSONObject().put("diff", patchText).toString(), apiKey = backendApiKey) }
                         }, enabled = !busy) { Text("Analizar cambios") }
                     }
                     "Video" -> {
@@ -278,9 +280,10 @@ fun ECCCodexDigitalApp(context: Context) {
                         OutlinedTextField(backendUrl, { backendUrl = it.trim(); prefs.edit().putString(BACKEND_KEY, it.trim()).apply() },
                             label = { Text("Backend URL HTTPS") }, modifier = Modifier.fillMaxWidth())
                         Button(onClick = {
-                            launchJob { http("GET", "${backendUrl.trimEnd('/')}/health") }
+                            launchJob { http("GET", "${backendUrl.trimEnd('/')}/health", apiKey = backendApiKey) }
                         }, enabled = backendUrl.startsWith("https://") && !busy) { Text("Probar backend") }
-                        Text("Para producción, usa HTTPS. No configures claves de proveedor IA en la APK.", color = codexColors.secondary, fontSize = 12.sp)
+                        OutlinedTextField(backendApiKey, { backendApiKey = it; prefs.edit().putString(API_KEY_KEY, it).apply() }, label = { Text("Clave de acceso ECC API") }, modifier = Modifier.fillMaxWidth())
+                        Text("Se guarda cifrada en el dispositivo. La clave del proveedor IA va únicamente en Render.", color = codexColors.secondary, fontSize = 12.sp)
                     }
                     else -> {
                         Text("¡Bienvenido, desarrollador!", style = MaterialTheme.typography.titleLarge)
