@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -24,9 +25,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.Dispatchers
@@ -147,10 +150,11 @@ fun ECCCodexDigitalApp(context: Context) {
         Surface(Modifier.fillMaxSize(), color = codexColors.background) {
             Column(Modifier.fillMaxSize().padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Code, null, tint = codexColors.primary)
+                    ECCBrandMark(Modifier.size(42.dp))
                     Column(Modifier.padding(start = 10.dp)) {
                         Text("ECC CodexDigital", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Centro móvil de desarrollo · 0.2.0", color = Color.LightGray, fontSize = 12.sp)
+                        Text("Centro de Ingeniería y Creación Digital", color = Color.LightGray, fontSize = 11.sp)
+                        Text("CodexDigital-Perú · 0.3.0", color = codexColors.secondary, fontSize = 11.sp)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
@@ -247,7 +251,8 @@ fun ECCCodexDigitalApp(context: Context) {
                         Text("El backend produce un plan y, si se configura un proveedor, análisis asistido por modelo.", color = Color.LightGray, fontSize = 12.sp)
                         OutlinedTextField(taskPrompt, { taskPrompt = it }, label = { Text("¿Qué quieres planificar o analizar?") }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                         Button(onClick = {
-                            if (backendUrl.isBlank() || taskPrompt.isBlank()) { output = "Configura URL del backend y escribe una tarea."; return@Button }
+                            if (!backendUrl.startsWith("https://") || taskPrompt.isBlank()) { output = "Configura una URL HTTPS válida y escribe una tarea."; return@Button }
+                            if (backendApiKey.isBlank()) { output = "Configura la clave de acceso ECC API en Ajustes."; return@Button }
                             launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/tasks/plan", JSONObject().put("prompt", taskPrompt).toString(), apiKey = backendApiKey) }
                         }, enabled = !busy) { Text("Crear plan") }
                     }
@@ -256,7 +261,8 @@ fun ECCCodexDigitalApp(context: Context) {
                         Text("Pega un diff o fragmento. La herramienta analiza riesgos; no modifica ni aplica archivos.", color = Color.LightGray, fontSize = 12.sp)
                         OutlinedTextField(patchText, { patchText = it }, label = { Text("Diff / cambios propuestos") }, modifier = Modifier.fillMaxWidth(), minLines = 5)
                         Button(onClick = {
-                            if (backendUrl.isBlank() || patchText.isBlank()) { output = "Configura backend y pega los cambios a revisar."; return@Button }
+                            if (!backendUrl.startsWith("https://") || patchText.isBlank()) { output = "Configura una URL HTTPS válida y pega los cambios a revisar."; return@Button }
+                            if (backendApiKey.isBlank()) { output = "Configura la clave de acceso ECC API en Ajustes."; return@Button }
                             launchJob { http("POST", "${backendUrl.trimEnd('/')}/api/v1/reviews/security", JSONObject().put("diff", patchText).toString(), apiKey = backendApiKey) }
                         }, enabled = !busy) { Text("Analizar cambios") }
                     }
@@ -284,10 +290,15 @@ fun ECCCodexDigitalApp(context: Context) {
                         }, enabled = backendUrl.startsWith("https://") && !busy) { Text("Probar backend") }
                         OutlinedTextField(backendApiKey, { backendApiKey = it; prefs.edit().putString(API_KEY_KEY, it).apply() }, label = { Text("Clave de acceso ECC API") }, modifier = Modifier.fillMaxWidth())
                         Text("Se guarda cifrada en el dispositivo. La clave del proveedor IA va únicamente en Render.", color = codexColors.secondary, fontSize = 12.sp)
+                        Text("Firma corporativa: CodexDigital-Perú", color = Color.LightGray, fontSize = 12.sp)
                     }
                     else -> {
-                        Text("¡Bienvenido, desarrollador!", style = MaterialTheme.typography.titleLarge)
-                        Text("Prototipo 0.2.0 · funciones conectables", color = Color.LightGray)
+                        Text("¡Bienvenido a ECC CodexDigital!", style = MaterialTheme.typography.titleLarge)
+                        Text("Centro de Ingeniería y Creación Digital", color = Color.LightGray, fontWeight = FontWeight.Medium)
+                        Text("Tu espacio móvil para organizar proyectos, analizar código y preparar tareas de desarrollo.", color = Color.LightGray, fontSize = 13.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text("CodexDigital-Perú", color = codexColors.secondary, fontWeight = FontWeight.SemiBold)
+                        Text("Versión 0.3.0 · Identidad corporativa", color = Color.LightGray, fontSize = 11.sp)
                         ModuleRow(Icons.Default.FolderOpen, "Mis proyectos", "OAuth seguro y listado de repositorios", { screen = "GitHub" })
                         ModuleRow(Icons.Default.Hub, "Tareas de IA", "Planificación mediante backend", { screen = "Tareas" })
                         ModuleRow(Icons.Default.Security, "Revisión y seguridad", "Análisis antes de aprobar cambios", { screen = "Revisión" })
@@ -322,4 +333,19 @@ private fun ModuleRow(icon: androidx.compose.ui.graphics.vector.ImageVector, tit
         }
     }
     Spacer(Modifier.height(8.dp))
+}
+
+
+@Composable
+private fun ECCBrandMark(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
+        val purple = Color(0xFF8B9DFF); val teal = Color(0xFF55D6BE)
+        drawLine(purple, androidx.compose.ui.geometry.Offset(w * .36f, h * .22f), androidx.compose.ui.geometry.Offset(w * .14f, h * .5f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+        drawLine(purple, androidx.compose.ui.geometry.Offset(w * .14f, h * .5f), androidx.compose.ui.geometry.Offset(w * .36f, h * .78f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+        drawLine(purple, androidx.compose.ui.geometry.Offset(w * .64f, h * .22f), androidx.compose.ui.geometry.Offset(w * .86f, h * .5f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+        drawLine(purple, androidx.compose.ui.geometry.Offset(w * .86f, h * .5f), androidx.compose.ui.geometry.Offset(w * .64f, h * .78f), strokeWidth = w * .09f, cap = StrokeCap.Round)
+        drawLine(teal, androidx.compose.ui.geometry.Offset(w * .42f, h * .5f), androidx.compose.ui.geometry.Offset(w * .58f, h * .5f), strokeWidth = w * .08f, cap = StrokeCap.Round)
+        drawCircle(teal, radius = w * .07f, center = androidx.compose.ui.geometry.Offset(w * .5f, h * .5f))
+    }
 }
