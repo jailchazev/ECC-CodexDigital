@@ -3,11 +3,12 @@ from __future__ import annotations
 import os
 import re
 import uuid
+import hmac
 from datetime import datetime, timezone
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
@@ -39,6 +40,14 @@ class TaskResponse(BaseModel):
     status: Literal["completed"]
     result: dict
     created_at: str
+
+
+def require_app_key(x_ecc_api_key: str | None = Header(default=None)) -> None:
+    expected = os.getenv("ECC_APP_API_KEY", "")
+    if not expected:
+        raise HTTPException(status_code=503, detail="ECC_APP_API_KEY no está configurada en el servidor.")
+    if not x_ecc_api_key or not hmac.compare_digest(x_ecc_api_key, expected):
+        raise HTTPException(status_code=401, detail="Clave de acceso ECC inválida.")
 
 
 def now() -> str:
@@ -73,7 +82,7 @@ def health():
     return {"status": "ok", "service": "ecc-codexdigital-api", "version": app.version}
 
 
-@app.post("/api/v1/tasks/plan", response_model=TaskResponse)
+@app.post("/api/v1/tasks/plan", response_model=TaskResponse, dependencies=[Depends(require_app_key)])
 async def create_plan(request: PlanRequest):
     answer = await model_response(
         "Planifica esta tarea de desarrollo. Devuelve objetivo, supuestos, pasos ordenados, pruebas, riesgos y criterio de aceptación:\n"
@@ -98,19 +107,19 @@ async def create_plan(request: PlanRequest):
     return item
 
 
-@app.get("/api/v1/tasks")
+@app.get("/api/v1/tasks", dependencies=[Depends(require_app_key)])
 def list_tasks():
     return {"items": list(TASKS.values())[-50:]}
 
 
-@app.get("/api/v1/tasks/{task_id}")
+@app.get("/api/v1/tasks/{task_id}", dependencies=[Depends(require_app_key)])
 def get_task(task_id: str):
     if task_id not in TASKS:
         raise HTTPException(status_code=404, detail="Tarea no encontrada")
     return TASKS[task_id]
 
 
-@app.post("/api/v1/reviews/security")
+@app.post("/api/v1/reviews/security", dependencies=[Depends(require_app_key)])
 async def review_security(request: ReviewRequest):
     diff = request.diff
     findings: list[dict] = []
@@ -140,7 +149,7 @@ async def review_security(request: ReviewRequest):
     }
 
 
-@app.get("/api/v1/video/engines")
+@app.get("/api/v1/video/engines", dependencies=[Depends(require_app_key)])
 def video_engines():
     return {"engines": [
         {"id": "moneyprinterturbo", "name": "MoneyPrinterTurbo", "configured": bool(os.getenv("MPT_SERVICE_URL")), "status": "planned"},
