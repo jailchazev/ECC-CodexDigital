@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.*
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -288,7 +289,7 @@ fun ECCCodexDigitalApp(context: Context) {
                         Button(onClick = {
                             launchJob { http("GET", "${backendUrl.trimEnd('/')}/health", apiKey = backendApiKey) }
                         }, enabled = backendUrl.startsWith("https://") && !busy) { Text("Probar backend") }
-                        OutlinedTextField(backendApiKey, { backendApiKey = it; prefs.edit().putString(API_KEY_KEY, it).apply() }, label = { Text("Clave de acceso ECC API") }, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(backendApiKey, { backendApiKey = it; prefs.edit().putString(API_KEY_KEY, it).apply() }, label = { Text("Clave de acceso ECC API") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
                         Text("Se guarda cifrada en el dispositivo. La clave del proveedor IA va únicamente en Render.", color = codexColors.secondary, fontSize = 12.sp)
                         Text("Firma corporativa: CodexDigital-Perú", color = Color.LightGray, fontSize = 12.sp)
                     }
