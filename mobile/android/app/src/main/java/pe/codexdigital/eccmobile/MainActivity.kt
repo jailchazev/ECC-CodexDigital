@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -150,7 +152,7 @@ fun ECCCodexDigitalApp(context: Context) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("Inicio", "GitHub", "Tareas", "Revisión", "Video", "Ajustes").forEach { item ->
                         TextButton(onClick = { screen = item }) { Text(item, fontSize = 11.sp) }
                     }
@@ -183,13 +185,13 @@ fun ECCCodexDigitalApp(context: Context) {
                                 Button(onClick = {
                                     launchJob {
                                         var result: JSONObject? = null
-                                        repeat(24) {
+                                        for (attempt in 0 until 24) {
                                             delay(5000)
                                             val j = formPost("https://github.com/login/oauth/access_token", mapOf(
                                                 "client_id" to githubClient.trim(), "device_code" to deviceCode,
                                                 "grant_type" to "urn:ietf:params:oauth:grant-type:device_code"
                                             ))
-                                            if (j.has("access_token")) { result = j; return@repeat }
+                                            if (j.has("access_token")) { result = j; break }
                                             if (j.optString("error") !in listOf("authorization_pending", "slow_down")) {
                                                 throw IllegalStateException(j.optString("error_description", j.optString("error")))
                                             }
