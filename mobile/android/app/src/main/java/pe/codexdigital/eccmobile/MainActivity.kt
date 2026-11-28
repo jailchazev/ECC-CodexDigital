@@ -277,7 +277,11 @@ fun ECCCodexDigitalApp(context: Context) {
                                 Column(Modifier.padding(12.dp)) { Text(name, fontWeight = FontWeight.Bold); Text(desc, fontSize = 12.sp) }
                             }
                         }
-                        Text("No se inicia ningún motor todavía; se evita consumir recursos del móvil.", color = codexColors.secondary, fontSize = 12.sp)
+                        Text("No se ejecutan modelos pesados en el móvil. Los motores se conectarán como servicios remotos.", color = codexColors.secondary, fontSize = 12.sp)
+                        Button(onClick = {
+                            if (!backendUrl.startsWith("https://") || backendApiKey.isBlank()) { output = "Configura una URL HTTPS y la clave ECC API en Ajustes."; return@Button }
+                            launchJob { http("GET", "${backendUrl.trimEnd('/')}/api/v1/video/engines", apiKey = backendApiKey) }
+                        }, enabled = !busy) { Text("Consultar estado de motores") }
                     }
                     "Ajustes" -> {
                         Text("Configuración de conexiones", style = MaterialTheme.typography.titleLarge)
